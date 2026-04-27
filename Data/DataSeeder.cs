@@ -25,14 +25,16 @@ namespace DaNangSafeMap.Data
                 return;
             }
 
-            // Tạo các user mẫu (chỉ tạo nếu email chưa tồn tại)
+            // Tạo các user mẫu (chỉ tạo nếu email chưa tồn tại).
+            // Demo accounts có thể đăng nhập bằng mật khẩu "demo123" (hash BCrypt giống AuthService).
+            var demoPasswordHash = BCrypt.Net.BCrypt.HashPassword("demo123");
             var seedUsers = new[]
             {
-                new User { FullName = "Nguyễn Thị Lan",  Email = "lan.nguyen@example.com",  Gender = "Nữ",  Address = "123 Nguyễn Văn Linh, Hải Châu, Đà Nẵng",       Role = "User", AuthProvider = "Local", IsActive = true, PasswordHash = "$2a$11$seedplaceholderxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" },
-                new User { FullName = "Trần Văn Hùng",   Email = "hung.tran@example.com",   Gender = "Nam", Address = "45 Trần Phú, Hải Châu, Đà Nẵng",               Role = "User", AuthProvider = "Local", IsActive = true, PasswordHash = "$2a$11$seedplaceholderxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" },
-                new User { FullName = "Lê Thị Hương",    Email = "huong.le@example.com",    Gender = "Nữ",  Address = "88 Hùng Vương, Thanh Khê, Đà Nẵng",            Role = "User", AuthProvider = "Local", IsActive = true, PasswordHash = "$2a$11$seedplaceholderxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" },
-                new User { FullName = "Phạm Quốc Anh",   Email = "anh.pham@example.com",    Gender = "Nam", Address = "12 Lê Duẩn, Hải Châu, Đà Nẵng",                Role = "User", AuthProvider = "Local", IsActive = true, PasswordHash = "$2a$11$seedplaceholderxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" },
-                new User { FullName = "Võ Minh Tuấn",    Email = "tuan.vo@example.com",     Gender = "Nam", Address = "7 Nguyễn Tất Thành, Liên Chiểu, Đà Nẵng",      Role = "User", AuthProvider = "Local", IsActive = true, PasswordHash = "$2a$11$seedplaceholderxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" },
+                new User { FullName = "Nguyễn Thị Lan",  Email = "lan.nguyen@example.com",  Gender = "Nữ",  Address = "123 Nguyễn Văn Linh, Hải Châu, Đà Nẵng",       Role = "User", AuthProvider = "Local", IsActive = true, PasswordHash = demoPasswordHash },
+                new User { FullName = "Trần Văn Hùng",   Email = "hung.tran@example.com",   Gender = "Nam", Address = "45 Trần Phú, Hải Châu, Đà Nẵng",               Role = "User", AuthProvider = "Local", IsActive = true, PasswordHash = demoPasswordHash },
+                new User { FullName = "Lê Thị Hương",    Email = "huong.le@example.com",    Gender = "Nữ",  Address = "88 Hùng Vương, Thanh Khê, Đà Nẵng",            Role = "User", AuthProvider = "Local", IsActive = true, PasswordHash = demoPasswordHash },
+                new User { FullName = "Phạm Quốc Anh",   Email = "anh.pham@example.com",    Gender = "Nam", Address = "12 Lê Duẩn, Hải Châu, Đà Nẵng",                Role = "User", AuthProvider = "Local", IsActive = true, PasswordHash = demoPasswordHash },
+                new User { FullName = "Võ Minh Tuấn",    Email = "tuan.vo@example.com",     Gender = "Nam", Address = "7 Nguyễn Tất Thành, Liên Chiểu, Đà Nẵng",      Role = "User", AuthProvider = "Local", IsActive = true, PasswordHash = demoPasswordHash },
             };
 
             var emailToId = new Dictionary<string, int>();
@@ -223,6 +225,7 @@ namespace DaNangSafeMap.Data
             await db.SaveChangesAsync();
 
             logger.LogInformation("[DataSeeder] Đã chèn {Count} bài đăng missingpersons giả.", people.Count);
+            logger.LogInformation("[DataSeeder] 5 demo accounts đã tạo — login bằng mật khẩu 'demo123'. VD: lan.nguyen@example.com, hung.tran@example.com.");
         }
     }
 }

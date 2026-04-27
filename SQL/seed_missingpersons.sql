@@ -13,14 +13,18 @@
 -- =====================================================================
 
 -- ---- Users mẫu (chỉ chèn nếu chưa tồn tại) -------------------------------
+-- Tất cả demo account dùng chung mật khẩu "demo123" (BCrypt, work factor 11).
+-- Dùng để test flow đăng nhập / đăng bài / gửi manh mối / chat giữa 2 tài khoản.
+SET @demo_pwd := '$2a$11$0RKKZjPfzGtIHK.Gw6W/auTnWOp5ur4AQmEVVLnezg3dkJ8br1u86';
+
 INSERT IGNORE INTO `users`
     (`FullName`, `Gender`, `Address`, `Email`, `PasswordHash`, `AuthProvider`, `Role`, `IsActive`, `CreatedAt`)
 VALUES
-    ('Nguyễn Thị Lan',  'Nữ',  '123 Nguyễn Văn Linh, Hải Châu, Đà Nẵng',  'lan.nguyen@example.com',   '$2a$11$seedhashplaceholderxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'Local', 'User', 1, NOW()),
-    ('Trần Văn Hùng',   'Nam', '45 Trần Phú, Hải Châu, Đà Nẵng',          'hung.tran@example.com',    '$2a$11$seedhashplaceholderxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'Local', 'User', 1, NOW()),
-    ('Lê Thị Hương',    'Nữ',  '88 Hùng Vương, Thanh Khê, Đà Nẵng',       'huong.le@example.com',     '$2a$11$seedhashplaceholderxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'Local', 'User', 1, NOW()),
-    ('Phạm Quốc Anh',   'Nam', '12 Lê Duẩn, Hải Châu, Đà Nẵng',           'anh.pham@example.com',     '$2a$11$seedhashplaceholderxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'Local', 'User', 1, NOW()),
-    ('Võ Minh Tuấn',    'Nam', '7 Nguyễn Tất Thành, Liên Chiểu, Đà Nẵng', 'tuan.vo@example.com',      '$2a$11$seedhashplaceholderxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'Local', 'User', 1, NOW());
+    ('Nguyễn Thị Lan',  'Nữ',  '123 Nguyễn Văn Linh, Hải Châu, Đà Nẵng',  'lan.nguyen@example.com',   @demo_pwd, 'Local', 'User', 1, NOW()),
+    ('Trần Văn Hùng',   'Nam', '45 Trần Phú, Hải Châu, Đà Nẵng',          'hung.tran@example.com',    @demo_pwd, 'Local', 'User', 1, NOW()),
+    ('Lê Thị Hương',    'Nữ',  '88 Hùng Vương, Thanh Khê, Đà Nẵng',       'huong.le@example.com',     @demo_pwd, 'Local', 'User', 1, NOW()),
+    ('Phạm Quốc Anh',   'Nam', '12 Lê Duẩn, Hải Châu, Đà Nẵng',           'anh.pham@example.com',     @demo_pwd, 'Local', 'User', 1, NOW()),
+    ('Võ Minh Tuấn',    'Nam', '7 Nguyễn Tất Thành, Liên Chiểu, Đà Nẵng', 'tuan.vo@example.com',      @demo_pwd, 'Local', 'User', 1, NOW());
 
 -- ---- Bài đăng tìm người mất tích ----------------------------------------
 INSERT INTO `missingpersons`
