@@ -17,10 +17,29 @@ namespace DaNangSafeMap.Controllers
         }
 
         // GET /MissingPerson
-        public async Task<IActionResult> Index()
+        // Hỗ trợ search/filter/sort qua query string. Tất cả tham số đều optional;
+        // không truyền gì → trả về danh sách mới nhất (như cũ).
+        public async Task<IActionResult> Index(
+            string? q,
+            string? ageGroup,
+            string? gender,
+            string? timeRange,
+            string? sort,
+            double? lat,
+            double? lng)
         {
-            var list = await _service.GetAllActiveAsync();
-            return View(list);
+            var filter = new MissingPersonListViewModel
+            {
+                Q = q,
+                AgeGroup = ageGroup,
+                Gender = gender,
+                TimeRange = timeRange,
+                Sort = sort,
+                UserLat = lat,
+                UserLng = lng
+            };
+            var vm = await _service.GetFilteredAsync(filter);
+            return View(vm);
         }
 
         // GET /MissingPerson/Details/5
