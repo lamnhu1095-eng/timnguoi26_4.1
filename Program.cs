@@ -80,6 +80,23 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// ─── SEED DỮ LIỆU GIẢ (chỉ chạy nếu bảng missingpersons trống) ──────────────
+// Cho phép tắt bằng cấu hình "Seed:Enabled": false trong appsettings.json
+if (builder.Configuration.GetValue<bool>("Seed:Enabled", true))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    try
+    {
+        await DataSeeder.SeedMissingPersonsAsync(db, logger);
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "[DataSeeder] Lỗi khi seed dữ liệu giả cho missingpersons");
+    }
+}
+
 // ─── MIDDLEWARE PIPELINE ──────────────────────────────────────────────────────
 if (!app.Environment.IsDevelopment())
 {
