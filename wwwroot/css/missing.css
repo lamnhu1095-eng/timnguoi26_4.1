@@ -798,3 +798,69 @@
 }
 .mp-btn-resolve:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
+
+/* ── Search / Filter / Sort bar ── */
+.mp-search {
+  background: white;
+  border: 1px solid var(--mp-border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 16px 0 12px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.mp-search__row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mp-search__row--filters { gap: 8px; }
+.mp-search__input {
+  flex: 1; min-width: 240px;
+  padding: 10px 14px;
+  border: 1px solid var(--mp-border); border-radius: 10px;
+  font-size: 0.95rem; font-family: inherit;
+}
+.mp-search__input:focus { outline: none; border-color: var(--mp-teal); }
+.mp-search__btn {
+  padding: 10px 18px;
+  background: var(--mp-teal); color: white;
+  border: none; border-radius: 10px;
+  font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.mp-search__btn:hover { filter: brightness(1.08); }
+.mp-search__reset {
+  width: 38px; height: 38px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--mp-border); border-radius: 10px;
+  color: #64748b; text-decoration: none; font-size: 1.1rem;
+}
+.mp-search__reset:hover { background: #f1f5f9; }
+.mp-search__select {
+  padding: 8px 12px;
+  border: 1px solid var(--mp-border); border-radius: 10px;
+  background: white; font-size: 0.9rem; font-family: inherit;
+  cursor: pointer;
+}
+.mp-search__select:focus { outline: none; border-color: var(--mp-teal); }
+
+/* ── Urgency badge trên card ── */
+.mp-card__urgency {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #fff7ed; color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+/* ── Mini-map picker (Create) ── */
+.mp-map-actions {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-top: 6px;
+}
+.mp-btn-loc {
+  padding: 8px 14px;
+  background: #eff6ff; color: #1e40af;
+  border: 1px solid #bfdbfe; border-radius: 10px;
+  font-weight: 600; font-size: 0.9rem; cursor: pointer; font-family: inherit;
+}
+.mp-btn-loc:hover { background: #dbeafe; }
+.mp-map-coords { color: #64748b; font-size: 0.85rem; }

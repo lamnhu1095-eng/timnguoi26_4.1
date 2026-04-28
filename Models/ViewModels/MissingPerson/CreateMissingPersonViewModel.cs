@@ -41,5 +41,15 @@ namespace DaNangSafeMap.Models.ViewModels.MissingPerson
 
         [Display(Name = "Nội dung bài viết")]
         public string? Description { get; set; }
+
+        // Toạ độ chọn từ mini-map (kéo pin / dùng vị trí hiện tại).
+        // Không bắt buộc: bài cũ không có toạ độ vẫn đăng được, chỉ là không xếp được "gần tôi".
+        [Display(Name = "Vĩ độ")]
+        [Range(-90, 90)]
+        public decimal? Latitude { get; set; }
+
+        [Display(Name = "Kinh độ")]
+        [Range(-180, 180)]
+        public decimal? Longitude { get; set; }
     }
 }

@@ -4,6 +4,8 @@
 }
 
 <link rel="stylesheet" href="~/css/missing.css" asp-append-version="true" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
 <div class="mp-create-page">
     <div class="mp-create-card">
@@ -72,6 +74,18 @@
                         placeholder="VD: Chợ Hàn, Đà Nẵng" />
                     <span asp-validation-for="LastSeenLocation" class="mp-error"></span>
                 </div>
+
+                <!-- Mini-map picker: kéo pin chọn vị trí → tự fill Lat/Lng -->
+                <div class="mp-form-group">
+                    <label>Chọn vị trí trên bản đồ <small>(không bắt buộc — giúp tính năng "Gần vị trí tôi" hoạt động)</small></label>
+                    <div class="mp-map-actions">
+                        <button type="button" id="btnUseMyLocation" class="mp-btn-loc">📍 Dùng vị trí hiện tại của tôi</button>
+                        <span id="mapCoords" class="mp-map-coords">Chưa chọn vị trí</span>
+                    </div>
+                    <div id="locationMap" style="height: 320px; border-radius: 12px; margin-top: 8px;"></div>
+                    <input asp-for="Latitude"  type="hidden" id="LatitudeInput" />
+                    <input asp-for="Longitude" type="hidden" id="LongitudeInput" />
+                </div>
             </div>
 
             <!-- Upload ảnh -->
@@ -124,8 +138,69 @@
 </div>
 
 @section Scripts {
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-// Preview ảnh khi chọn
+// ===== Mini-map picker (Leaflet) =====
+// Mặc định center Đà Nẵng. User kéo pin → cập nhật hidden Lat/Lng.
+const DA_NANG = [16.0544, 108.2022];
+const map = L.map('locationMap').setView(DA_NANG, 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+const latInput = document.getElementById('LatitudeInput');
+const lngInput = document.getElementById('LongitudeInput');
+const coordsLabel = document.getElementById('mapCoords');
+
+let marker = null;
+function setMarker(lat, lng, panTo = true) {
+    if (marker) {
+        marker.setLatLng([lat, lng]);
+    } else {
+        marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+        marker.on('dragend', e => {
+            const p = e.target.getLatLng();
+            updateCoords(p.lat, p.lng);
+        });
+    }
+    updateCoords(lat, lng);
+    if (panTo) map.setView([lat, lng], 16);
+}
+function updateCoords(lat, lng) {
+    latInput.value = lat.toFixed(6);
+    lngInput.value = lng.toFixed(6);
+    coordsLabel.textContent = `📌 ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
+
+// Click trên bản đồ để chọn / di chuyển pin
+map.on('click', e => setMarker(e.latlng.lat, e.latlng.lng, false));
+
+// Nút "Dùng vị trí hiện tại của tôi"
+document.getElementById('btnUseMyLocation').addEventListener('click', () => {
+    if (!('geolocation' in navigator)) {
+        alert('Trình duyệt không hỗ trợ định vị.');
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(
+        pos => setMarker(pos.coords.latitude, pos.coords.longitude),
+        err => alert('Không lấy được vị trí của bạn: ' + err.message),
+        { timeout: 10000, enableHighAccuracy: true }
+    );
+});
+
+// Nếu form đã có sẵn lat/lng (vd validation fail re-render), restore pin
+(function restoreFromHidden() {
+    const la = parseFloat(latInput.value);
+    const ln = parseFloat(lngInput.value);
+    if (!isNaN(la) && !isNaN(ln)) setMarker(la, ln);
+})();
+
+// Đảm bảo Leaflet render đúng khi container vừa unhide
+setTimeout(() => map.invalidateSize(), 200);
+
+// ===== Preview ảnh khi chọn =====
 const photoInput = document.getElementById('photoInput');
 const previewImg = document.getElementById('previewImg');
 const uploadPreview = document.getElementById('uploadPreview');

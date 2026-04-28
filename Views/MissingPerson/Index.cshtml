@@ -1,7 +1,7 @@
-@model List<DaNangSafeMap.Models.Entities.MissingPerson>
+@model DaNangSafeMap.Models.ViewModels.MissingPerson.MissingPersonListViewModel
 @{
     ViewData["Title"] = "Tìm Người Mất Tích";
-    
+
     string GetDesc(string? desc, string key) {
         if (string.IsNullOrEmpty(desc)) return "";
         var parts = desc.Split('|');
@@ -16,6 +16,30 @@
         if (diff.TotalHours < 24) return $"{(int)diff.TotalHours} giờ trước";
         return $"{(int)diff.TotalDays} ngày trước";
     }
+    var ageOptions = new (string Val, string Label)[] {
+        ("",       "Mọi độ tuổi"),
+        ("child",  "Trẻ em (≤12)"),
+        ("teen",   "Thiếu niên (13–17)"),
+        ("adult",  "Người lớn (18–59)"),
+        ("senior", "Cao tuổi (≥60)")
+    };
+    var genderOptions = new (string Val, string Label)[] {
+        ("",     "Mọi giới tính"),
+        ("Nam",  "Nam"),
+        ("Nữ",   "Nữ"),
+        ("Khác", "Khác")
+    };
+    var timeOptions = new (string Val, string Label)[] {
+        ("",       "Mọi thời gian"),
+        ("h24",    "Trong 24h"),
+        ("h72",    "24h – 72h"),
+        ("over72", "Đã quá 72h")
+    };
+    var sortOptions = new (string Val, string Label)[] {
+        ("newest", "Mới nhất"),
+        ("urgent", "Sắp đủ 72h (mốc vàng)"),
+        ("near",   "Gần vị trí của tôi")
+    };
 }
 
 <link rel="stylesheet" href="~/css/missing.css" asp-append-version="true" />
@@ -38,15 +62,15 @@
     <!-- Stats -->
     <div class="mp-stats">
         <div class="mp-stat">
-            <span class="mp-stat__num">@Model.Count</span>
+            <span class="mp-stat__num">@Model.TotalCount</span>
             <span class="mp-stat__label">Bài đăng</span>
         </div>
         <div class="mp-stat">
-            <span class="mp-stat__num">@Model.Count(m => m.Status == 1)</span>
+            <span class="mp-stat__num">@Model.SearchingCount</span>
             <span class="mp-stat__label">Đang tìm kiếm</span>
         </div>
         <div class="mp-stat">
-            <span class="mp-stat__num">@Model.Count(m => m.Status == 2)</span>
+            <span class="mp-stat__num">@Model.FoundCount</span>
             <span class="mp-stat__label">Đã tìm thấy</span>
         </div>
     </div>
@@ -56,33 +80,92 @@
         <div class="mp-alert mp-alert--success">✅ @TempData["Success"]</div>
     }
 
-    <!-- Filter bar -->
+    <!-- ===== Search + Filter + Sort ===== -->
+    <form id="filterForm" method="get" action="/MissingPerson" class="mp-search">
+        <div class="mp-search__row">
+            <input type="text" name="q" value="@Model.Q" placeholder="🔍 Tìm theo tên hoặc địa điểm..." class="mp-search__input" />
+            <button type="submit" class="mp-search__btn">Tìm</button>
+            <a href="/MissingPerson" class="mp-search__reset" title="Xoá bộ lọc">✕</a>
+        </div>
+        <div class="mp-search__row mp-search__row--filters">
+            <select name="ageGroup" class="mp-search__select" onchange="document.getElementById('filterForm').submit()">
+                @foreach (var o in ageOptions)
+                {
+                    if (string.Equals(o.Val, Model.AgeGroup ?? "", StringComparison.OrdinalIgnoreCase))
+                    { <option value="@o.Val" selected>@o.Label</option> }
+                    else
+                    { <option value="@o.Val">@o.Label</option> }
+                }
+            </select>
+            <select name="gender" class="mp-search__select" onchange="document.getElementById('filterForm').submit()">
+                @foreach (var o in genderOptions)
+                {
+                    if (string.Equals(o.Val, Model.Gender ?? "", StringComparison.Ordinal))
+                    { <option value="@o.Val" selected>@o.Label</option> }
+                    else
+                    { <option value="@o.Val">@o.Label</option> }
+                }
+            </select>
+            <select name="timeRange" class="mp-search__select" onchange="document.getElementById('filterForm').submit()">
+                @foreach (var o in timeOptions)
+                {
+                    if (string.Equals(o.Val, Model.TimeRange ?? "", StringComparison.OrdinalIgnoreCase))
+                    { <option value="@o.Val" selected>@o.Label</option> }
+                    else
+                    { <option value="@o.Val">@o.Label</option> }
+                }
+            </select>
+            <select name="sort" id="sortSelect" class="mp-search__select">
+                @foreach (var o in sortOptions)
+                {
+                    var current = string.IsNullOrEmpty(Model.Sort) ? "newest" : Model.Sort!;
+                    if (string.Equals(o.Val, current, StringComparison.OrdinalIgnoreCase))
+                    { <option value="@o.Val" selected>@o.Label</option> }
+                    else
+                    { <option value="@o.Val">@o.Label</option> }
+                }
+            </select>
+            <input type="hidden" name="lat" id="userLat" value="@(Model.UserLat?.ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+            <input type="hidden" name="lng" id="userLng" value="@(Model.UserLng?.ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+        </div>
+    </form>
+
+    <!-- Filter status quick-tabs -->
     <div class="mp-filter">
-        <button class="mp-filter__btn active" data-filter="all">Tất cả</button>
+        <button class="mp-filter__btn active" data-filter="all">Tất cả (@Model.Items.Count)</button>
         <button class="mp-filter__btn" data-filter="1">🔴 Đang tìm</button>
         <button class="mp-filter__btn" data-filter="2">🟢 Đã tìm thấy</button>
     </div>
 
     <!-- Grid -->
-    @if (!Model.Any())
+    @if (!Model.Items.Any())
     {
         <div class="mp-empty">
             <div class="mp-empty__icon">🔍</div>
-            <h3>Chưa có bài đăng nào</h3>
-            <p>Hãy là người đầu tiên đăng tin tìm người</p>
-            <a href="/MissingPerson/Create" class="mp-btn-post">Đăng bài ngay</a>
+            <h3>Không có bài đăng nào khớp bộ lọc</h3>
+            <p>Hãy nới lỏng tiêu chí tìm kiếm hoặc <a href="/MissingPerson">xoá toàn bộ bộ lọc</a>.</p>
         </div>
     }
     else
     {
         <div class="mp-grid" id="mpGrid">
-            @foreach (var p in Model)
+            @foreach (var p in Model.Items)
             {
                 var age = GetDesc(p.Description, "TUOI");
                 var gender = GetDesc(p.Description, "GIOITINH");
                 var contact = GetDesc(p.Description, "LIENHE");
                 var statusClass = p.Status == 2 ? "found" : "searching";
                 var statusText = p.Status == 2 ? "🟢 Đã tìm thấy" : "🔴 Đang tìm kiếm";
+
+                // Mốc vàng 72h: chỉ áp dụng cho bài Đang tìm
+                var hoursElapsed = (DateTime.Now - p.CreatedAt).TotalHours;
+                string? urgencyBadge = null;
+                if (p.Status == 1)
+                {
+                    if (hoursElapsed < 24)            urgencyBadge = $"⏳ Còn {(int)(72 - hoursElapsed)}h tới mốc 72h";
+                    else if (hoursElapsed < 72)       urgencyBadge = $"🔥 Còn {(int)(72 - hoursElapsed)}h tới mốc 72h";
+                    else                              urgencyBadge = $"⚠️ Đã quá 72h ({(int)hoursElapsed}h)";
+                }
 
                 <div class="mp-card" data-status="@p.Status">
                     <!-- Ảnh -->
@@ -110,6 +193,10 @@
                             @p.LastSeenLocation
                         </div>
                         <div class="mp-card__time">⏰ @TimeAgo(p.CreatedAt)</div>
+                        @if (urgencyBadge != null)
+                        {
+                            <div class="mp-card__urgency">@urgencyBadge</div>
+                        }
                         @if (!string.IsNullOrEmpty(contact))
                         {
                             <div class="mp-card__contact">📞 @contact</div>
@@ -132,20 +219,50 @@
 
 @section Scripts {
 <script>
-// Filter tabs
+// Filter tabs (status only — client-side trên list đã render)
 document.querySelectorAll('.mp-filter__btn').forEach(btn => {
     btn.addEventListener('click', function() {
         document.querySelectorAll('.mp-filter__btn').forEach(b => b.classList.remove('active'));
         this.classList.add('active');
         const filter = this.dataset.filter;
         document.querySelectorAll('.mp-card').forEach(card => {
-            if (filter === 'all' || card.dataset.status === filter) {
-                card.style.display = '';
-            } else {
-                card.style.display = 'none';
-            }
+            card.style.display = (filter === 'all' || card.dataset.status === filter) ? '' : 'none';
         });
     });
+});
+
+// Sort dropdown — khi chọn "Gần vị trí của tôi" cần lat/lng từ navigator.geolocation
+const sortSelect = document.getElementById('sortSelect');
+const filterForm = document.getElementById('filterForm');
+const latInput   = document.getElementById('userLat');
+const lngInput   = document.getElementById('userLng');
+
+sortSelect.addEventListener('change', function() {
+    if (this.value === 'near') {
+        if (!('geolocation' in navigator)) {
+            alert('Trình duyệt không hỗ trợ định vị. Mình sẽ sắp xếp theo "Mới nhất" thay thế.');
+            this.value = 'newest';
+            filterForm.submit();
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                latInput.value = pos.coords.latitude;
+                lngInput.value = pos.coords.longitude;
+                filterForm.submit();
+            },
+            err => {
+                alert('Không lấy được vị trí của bạn (' + err.message + '). Sắp xếp theo "Mới nhất".');
+                sortSelect.value = 'newest';
+                latInput.value = ''; lngInput.value = '';
+                filterForm.submit();
+            },
+            { timeout: 10000, enableHighAccuracy: false }
+        );
+    } else {
+        latInput.value = ''; lngInput.value = '';
+        filterForm.submit();
+    }
 });
 
 // Kiểm tra đăng nhập khi bấm "Đăng tin"

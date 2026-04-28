@@ -45,6 +45,8 @@ namespace DaNangSafeMap.Services.Implementations
                 FullName = model.FullName,
                 Description = fullDesc,
                 LastSeenLocation = model.LastSeenLocation,
+                Latitude = model.Latitude,
+                Longitude = model.Longitude,
                 ImageUrl = imageUrl,
                 Status = 1, // Đang tìm
                 CreatedAt = DateTime.Now
@@ -53,6 +55,121 @@ namespace DaNangSafeMap.Services.Implementations
             _db.MissingPersons.Add(person);
             await _db.SaveChangesAsync();
             return person;
+        }
+
+        // Search + Filter + Sort cho /MissingPerson
+        public async Task<MissingPersonListViewModel> GetFilteredAsync(MissingPersonListViewModel f)
+        {
+            var baseQuery = _db.MissingPersons
+                .Include(m => m.User)
+                .Where(m => m.Status != 4 && m.DeletedAt == null);
+
+            // Stats luôn tính từ tập active đầy đủ (không phụ thuộc filter)
+            var allActive = await baseQuery
+                .Select(m => new { m.Status })
+                .ToListAsync();
+            f.TotalCount = allActive.Count;
+            f.SearchingCount = allActive.Count(x => x.Status == 1);
+            f.FoundCount = allActive.Count(x => x.Status == 2);
+
+            // ===== Apply filters =====
+            var query = baseQuery;
+
+            // 1) Search theo tên hoặc địa điểm
+            if (!string.IsNullOrWhiteSpace(f.Q))
+            {
+                var q = f.Q.Trim();
+                query = query.Where(m =>
+                    EF.Functions.Like(m.FullName, $"%{q}%") ||
+                    EF.Functions.Like(m.LastSeenLocation, $"%{q}%"));
+            }
+
+            // 2) Giới tính (lưu trong Description: "GIOITINH:Nam|...")
+            if (!string.IsNullOrWhiteSpace(f.Gender))
+            {
+                var token = $"GIOITINH:{f.Gender}";
+                query = query.Where(m => m.Description != null && EF.Functions.Like(m.Description, $"%{token}%"));
+            }
+
+            // 3) Khoảng thời gian mất tích (so với CreatedAt)
+            var now = DateTime.Now;
+            if (f.TimeRange == "h24")
+                query = query.Where(m => m.CreatedAt >= now.AddHours(-24));
+            else if (f.TimeRange == "h72")
+                query = query.Where(m => m.CreatedAt < now.AddHours(-24) && m.CreatedAt >= now.AddHours(-72));
+            else if (f.TimeRange == "over72")
+                query = query.Where(m => m.CreatedAt < now.AddHours(-72));
+
+            // ===== Materialize trước khi filter trên field text-encoded =====
+            var list = await query.ToListAsync();
+
+            // 4) AgeGroup — Tuổi nằm trong Description "TUOI:N|..." nên parse ở memory
+            if (!string.IsNullOrWhiteSpace(f.AgeGroup))
+            {
+                list = list.Where(m =>
+                {
+                    var age = ParseAge(m.Description);
+                    if (age == null) return false;
+                    return f.AgeGroup switch
+                    {
+                        "child"  => age <= 12,
+                        "teen"   => age >= 13 && age <= 17,
+                        "adult"  => age >= 18 && age <= 59,
+                        "senior" => age >= 60,
+                        _        => true
+                    };
+                }).ToList();
+            }
+
+            // ===== Sort =====
+            list = (f.Sort ?? "newest") switch
+            {
+                "near" when f.UserLat.HasValue && f.UserLng.HasValue =>
+                    list
+                        .OrderBy(m => m.Latitude.HasValue && m.Longitude.HasValue
+                            ? Haversine(f.UserLat.Value, f.UserLng.Value, (double)m.Latitude.Value, (double)m.Longitude.Value)
+                            : double.MaxValue)
+                        .ThenByDescending(m => m.CreatedAt)
+                        .ToList(),
+
+                // "Sắp đủ 72h": chỉ Status=1 (đang tìm) ưu tiên ở trên, sort theo CreatedAt ASC
+                // (cũ nhất = gần / đã quá mốc 72h, cần action gấp).
+                "urgent" =>
+                    list
+                        .OrderBy(m => m.Status == 1 ? 0 : 1)
+                        .ThenBy(m => m.CreatedAt)
+                        .ToList(),
+
+                _ /* newest */ =>
+                    list.OrderByDescending(m => m.CreatedAt).ToList()
+            };
+
+            f.Items = list;
+            return f;
+        }
+
+        private static int? ParseAge(string? description)
+        {
+            if (string.IsNullOrEmpty(description)) return null;
+            foreach (var part in description.Split('|'))
+            {
+                if (part.StartsWith("TUOI:") && int.TryParse(part.Substring(5), out var n))
+                    return n;
+            }
+            return null;
+        }
+
+        // Khoảng cách Haversine (km) giữa 2 điểm lat/lng
+        private static double Haversine(double lat1, double lng1, double lat2, double lng2)
+        {
+            const double R = 6371.0;
+            double dLat = (lat2 - lat1) * Math.PI / 180.0;
+            double dLng = (lng2 - lng1) * Math.PI / 180.0;
+            double a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                       Math.Cos(lat1 * Math.PI / 180.0) * Math.Cos(lat2 * Math.PI / 180.0) *
+                       Math.Sin(dLng / 2) * Math.Sin(dLng / 2);
+            double c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+            return R * c;
         }
 
         // Xóa bài (soft delete)
